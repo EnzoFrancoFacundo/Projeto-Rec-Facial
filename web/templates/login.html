@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Entrar · Painel Facial</title>
+  <link rel="icon" href="{{ url_for('static', filename='logo.ico') }}">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('tema') || 'dark';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ asset('index.css') }}">
+  <style>
+    /* Link "Voltar ao início" (canto superior esquerdo, espelha o botão de tema) */
+    .login-back { position: fixed; top: 18px; left: 18px; z-index: 5; height: 38px; padding: 0 14px 0 10px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 19px; background: var(--bg-elev-2); color: var(--text-soft); font-size: 12px; font-weight: 600; text-decoration: none; transition: color .2s, border-color .2s; }
+    .login-back:hover { color: var(--text); border-color: var(--accent); }
+    .login-back:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .login-back svg { flex: none; }
+    [data-theme="light"] .login-back { background: #f6fbfd; border-color: #c2dfe3; color: #5d6b74; }
+    [data-theme="light"] .login-back:hover { color: #243137; border-color: #9db5c1; }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute"><defs>
+    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 9V5a2 2 0 0 1 2-2h4M15 3h4a2 2 0 0 1 2 2v4M21 15v4a2 2 0 0 1-2 2h-4M9 21H5a2 2 0 0 1-2-2v-4"/><circle cx="12" cy="10" r="3"/><path d="M7.5 17c.9-2 2.4-3 4.5-3s3.6 1 4.5 3"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  </defs></svg>
+
+  <a class="login-back" href="{{ url_for('landing') }}">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-back"/></svg>
+    Voltar ao início
+  </a>
+
+  <button class="icon-button theme-toggle login-theme" id="theme-toggle" type="button" title="Alternar tema" aria-label="Alternar tema"></button>
+
+  <div class="login-wrap">
+    <form class="modal" id="login-form">
+      <div class="login-brand">
+        <span class="brand-mark"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-scan"/></svg></span>
+        <span>PAINEL <span class="accent">FACIAL</span></span>
+      </div>
+      <div class="modal-head">
+        <div>
+          <h2>Entrar</h2>
+          <p>Use seu usuário e senha para acessar o sistema.</p>
+        </div>
+      </div>
+      
+      <label class="form-field">
+        <span>Usuário</span>
+        <input id="usuario" autofocus autocomplete="username" required>
+      </label>
+      
+      <label class="form-field">
+        <span>Senha</span>
+        <input id="senha" type="password" autocomplete="current-password" required>
+      </label>
+      
+      <p class="login-error" id="erro"></p>
+      
+      <div class="modal-actions">
+        <button type="submit" class="primary-button">Entrar</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    // ===== Tema claro / escuro (compartilhado com o painel via localStorage 'tema') =====
+    (function () {
+      var root = document.documentElement, btn = document.getElementById('theme-toggle'), timer;
+      function icone(nome) {
+        return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-' + nome + '"/></svg>';
+      }
+      function pintar(tema) { btn.innerHTML = tema === 'light' ? icone('moon') : icone('sun'); }
+      function aplicar(tema) {
+        root.setAttribute('data-theme', tema);
+        try { localStorage.setItem('tema', tema); } catch (e) {}
+        pintar(tema);
+      }
+      btn.addEventListener('click', function () {
+        var atual = root.getAttribute('data-theme') || 'dark';
+        root.classList.add('theme-transition');
+        aplicar(atual === 'light' ? 'dark' : 'light');
+        clearTimeout(timer);
+        timer = setTimeout(function () { root.classList.remove('theme-transition'); }, 500);
+      });
+      pintar(root.getAttribute('data-theme') || 'dark');
+    })();
+
+    document.getElementById('login-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const r = await fetch('/api/login_senha', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          usuario: document.getElementById('usuario').value,
+          senha: document.getElementById('senha').value
+        })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (d.sucesso) {
+        location.href = d.redirect;
+      } else {
+        document.getElementById('erro').textContent = d.mensagem || 'Erro ao entrar.';
+      }
+    });
+  </script>
+</body>
+</html>
